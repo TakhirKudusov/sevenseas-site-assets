@@ -384,6 +384,9 @@ function ssStart() {
 
   {
     const triggers = document.querySelectorAll('.route-open');
+    // Without both ends (first two place cards with readable coordinates) there is no route to show,
+    // so the buttons go rather than doing nothing.
+    if (!(project && beach)) triggers.forEach((trigger) => { trigger.style.display = 'none'; });
     if (triggers.length && project && beach) {
       const status = el('p', { className: 'beach-route-status' });
       status.setAttribute('role', 'status');
