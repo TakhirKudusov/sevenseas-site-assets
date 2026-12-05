@@ -278,9 +278,10 @@
 
 /* Editor-only parts: data the script reads (layout photos, legal texts) and hints for editors.
    Bitrix24 marks the editor canvas with .landing-edit-mode. */
-.ss-editor-only,.ss-editor-hint{display:none}
-.landing-edit-mode .ss-editor-only{display:block}
-.landing-edit-mode .ss-editor-hint{display:block;margin:0 0 14px;padding:10px 12px;border:1px dashed #a87543;border-radius:6px;background:#fff8ec;color:#5b3a14;font:500 13px/1.45 Inter,system-ui,sans-serif}
+/* !important: section rules such as ".project-summary p{display:inline}" would otherwise show them. */
+.ss .ss-editor-only,.ss .ss-editor-hint{display:none!important}
+.landing-edit-mode .ss .ss-editor-only{display:block!important}
+.landing-edit-mode .ss .ss-editor-hint{display:block!important;margin:0 0 14px;padding:10px 12px;border:1px dashed #a87543;border-radius:6px;background:#fff8ec;color:#5b3a14;font:500 13px/1.45 Inter,system-ui,sans-serif}
 .landing-edit-mode .ss-units-pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:24px;padding-top:18px;border-top:1px dashed #a87543}
 .landing-edit-mode .ss-units-pool .ss-editor-hint{grid-column:1/-1;margin:0}
 /* A card's own settings (project number, layout code, coordinates): a compact line in the card. */
