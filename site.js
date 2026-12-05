@@ -1,12 +1,10 @@
-const SS_MEDIA = {"project":"https://cdn-ru.bitrix24.ru/b39608512/landing/82e/82e6476e85d1e61f66c26e858c1a9e1d/project_statue.webp","beach":"https://cdn-ru.bitrix24.ru/b39608512/landing/d10/d10db7c9f4474ff6a170fd647edf3892/beach_statue.webp","buddha":"https://cdn-ru.bitrix24.ru/b39608512/landing/68d/68dfa6762b1704efcdbea2767f1085de/buddha_statue.webp","pratamnak-hill":"https://cdn-ru.bitrix24.ru/b39608512/landing/5b2/5b23af3caa5e924bf154b5797503a609/pratamnak_hill_statue.webp","viewpoint":"https://cdn-ru.bitrix24.ru/b39608512/landing/f67/f67fde9766a77a9d1537538f4d32c08f/viewpoint_statue.webp","market":"https://cdn-ru.bitrix24.ru/b39608512/landing/9a1/9a196c9fdf0f85984dc067a8058281c5/market_statue.webp","aquarium":"https://cdn-ru.bitrix24.ru/b39608512/landing/db9/db9272a3ab72978c97c8813e1b1b9d56/aquarium_statue.webp","shopping":"https://cdn-ru.bitrix24.ru/b39608512/landing/d48/d481f306505013d710766b73488d7305/shopping_statue.webp","mall":"https://cdn-ru.bitrix24.ru/b39608512/landing/64a/64a4d15625986d0110ae4f66872e46b9/mall_statue.webp","restaurant":"https://cdn-ru.bitrix24.ru/b39608512/landing/e2a/e2a15aa5ab059dd989526d210824a407/restaurant_statue.webp"};
 // Behaviour of the Bitrix24 block version of the landing (deploy/blocks.mjs).
 //
 // All content comes from the blocks' own markup, which editors change in the Bitrix24 editor:
-// unit cards and their project/type attributes, layout photo cards, map place cards, legal texts.
+// unit cards, layout photo cards, map place cards, legal texts. Settings an editor types (project
+// number, layout code, coordinates, form id) are text fields hidden on the site (.ss-editor-hint).
 // Every part checks that its block is on the page, so deleting a block never breaks the rest.
 // No inline "on*" handlers and no innerHTML from content: the Bitrix24 sanitizer mangles the former.
-//
-// SS_MEDIA (map symbol URLs by place kind) is prepended by deploy/assets.mjs.
 function ssStart() {
   // The editor canvas shows blocks as they are; behaviour runs on the site only.
   if (document.querySelector('.landing-edit-mode')) return;
@@ -16,8 +14,9 @@ function ssStart() {
   const root = document.querySelector('.ss[lang]');
   if (!root) return;
   const russian = root.lang === 'ru';
-  const media = (kind) => (typeof SS_MEDIA === 'object' && SS_MEDIA[kind]) || '';
-  const textOf = (element) => element?.textContent.trim() ?? '';
+  const textOf = (element) => element?.textContent.replace(/\s+/g, ' ').trim() ?? '';
+  // Codes typed by editors are compared loosely: case, spaces and a stray "№" do not matter.
+  const codeOf = (element) => textOf(element).toLowerCase().replace(/[\s№#]+/g, '');
 
   const t = russian ? {
     layout: 'Планировка', close: 'Закрыть', closeGallery: 'Закрыть галерею', closeNotice: 'Закрыть документ',
@@ -64,12 +63,12 @@ function ssStart() {
     enquiryToggle.setAttribute('aria-expanded', String(!expanded));
   });
 
-  // amoCRM: the loader snippet the form builder gives, rebuilt from the block's attributes because
-  // the sanitizer strips <script> from block markup.
+  // amoCRM: the loader snippet the form builder gives, rebuilt from the form number and code typed in
+  // the block because the sanitizer strips <script> from block markup.
   {
     const slot = enquiry?.querySelector('.amo-form');
-    const id = slot?.dataset.amoForm?.trim();
-    const hash = slot?.dataset.amoHash?.trim();
+    const id = textOf(slot?.querySelector('.ss-n-amo-id')).replace(/\D/g, '');
+    const hash = textOf(slot?.querySelector('.ss-n-amo-hash')).replace(/[^0-9a-f]/gi, '');
     if (id && hash) {
       const w = window;
       w.amo_forms_params = w.amo_forms_params || { setMeta(p) { this.params = (this.params || []).concat([p]); } };
@@ -112,13 +111,16 @@ function ssStart() {
   // --- Units and the layout gallery ---------------------------------------------------------------
   {
     const unitCards = [...document.querySelectorAll('.ss-c-unit')];
-    for (const [index, project] of [...document.querySelectorAll('.ss-c-project')].entries()) {
+    const projects = [...document.querySelectorAll('.ss-c-project')];
+    const projectOf = (unit) => projects.find((project) => codeOf(project.querySelector('.ss-n-project-number')) === codeOf(unit.querySelector('.ss-n-unit-project')));
+    for (const [index, project] of projects.entries()) {
       const card = project.querySelector('.project-card');
       const grid = project.querySelector('.catalog-grid');
       if (!card || !grid) continue;
       grid.id ||= 'ss-units-' + index;
       card.setAttribute('aria-controls', grid.id);
-      grid.append(...unitCards.filter((unit) => unit.dataset.project === project.dataset.project));
+      // A unit whose number matches no project goes to the last one rather than disappearing.
+      grid.append(...unitCards.filter((unit) => (projectOf(unit) ?? projects.at(-1)) === project));
       card.addEventListener('click', () => {
         const open = card.getAttribute('aria-expanded') !== 'true';
         card.setAttribute('aria-expanded', String(open));
@@ -164,11 +166,12 @@ function ssStart() {
       showPhoto();
     }
 
-    // Layout photos with the same project, type and caption form one layout, in card order.
+    // Layout photos with the unit's layout code and the same caption form one layout, in card order.
     function roomsFor(unit) {
       const grouped = new Map();
+      const code = codeOf(unit.querySelector('.ss-n-unit-code'));
       for (const card of document.querySelectorAll('.ss-c-layout')) {
-        if (card.dataset.project !== unit.dataset.project || card.dataset.type !== unit.dataset.type) continue;
+        if (!code || codeOf(card.querySelector('.ss-n-layout-code')) !== code) continue;
         const src = card.querySelector('img')?.getAttribute('src');
         if (!src) continue;
         const title = textOf(card.querySelector('.ss-n-layout-title'));
@@ -187,7 +190,7 @@ function ssStart() {
         if (!rooms.length) return;
         photo = 0;
         placeholder = Boolean(textOf(unit.querySelector('.ss-n-unit-soon')));
-        const project = document.querySelector('.ss-c-project[data-project="' + unit.dataset.project + '"]');
+        const project = unit.closest('.ss-c-project');
         heading.textContent = textOf(unit.querySelector('.ss-n-unit-title'));
         projectLine.textContent = textOf(project?.querySelector('.ss-n-project-name'));
         layout.replaceChildren(...rooms.map((item, index) => new Option(item.title, String(index))));
@@ -283,18 +286,21 @@ function ssStart() {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   });
-  const symbol = (kind, size) => {
-    const picture = el('img', { src: media(kind), alt: '', width: size, height: size });
-    return picture.outerHTML;
+  const symbol = (src, size) => el('img', { src, alt: '', width: size, height: size }).outerHTML;
+  // "12.890439, 100.889357" as Google Maps copies it; a decimal comma ("12,890439 100,889357") works too.
+  const coordinatesOf = (element) => {
+    const numbers = (textOf(element).match(/-?\d+(?:[.,]\d+)?/g) ?? []).map((part) => Number(part.replace(',', '.')));
+    return numbers.length === 2 && Math.abs(numbers[0]) <= 90 && Math.abs(numbers[1]) <= 180 ? numbers : null;
   };
-  // Place cards: name, kind and coordinates are edited in the map block.
-  const places = [...document.querySelectorAll('.ss-c-place')].map((item) => ({
+  // Place cards: name, icon and coordinates are edited in the map block. The first card is the
+  // complex, the second the beach; the walking route joins them.
+  const places = [...document.querySelectorAll('.ss-c-place')].map((item, index) => ({
     item,
-    kind: item.dataset.kind || 'project',
+    kind: ['project', 'beach'][index] ?? 'place',
     name: textOf(item.querySelector('.ss-n-place-name')),
-    // Editors in a Russian locale type a decimal comma.
-    coordinates: [item.dataset.lat, item.dataset.lng].map((value) => Number(String(value ?? '').trim().replace(',', '.'))),
-  })).filter((place) => place.coordinates.every(Number.isFinite));
+    src: item.querySelector('.ss-n-place-icon')?.getAttribute('src') ?? '',
+    coordinates: coordinatesOf(item.querySelector('.ss-n-place-coords')),
+  })).filter((place) => place.coordinates);
   const project = places.find((place) => place.kind === 'project');
   const beach = places.find((place) => place.kind === 'beach');
 
@@ -304,6 +310,7 @@ function ssStart() {
     if (section && places.length) {
       const toggle = document.querySelector('.ss-n-map-show');
       const showMap = textOf(toggle);
+      const hideMap = textOf(document.querySelector('.ss-n-map-hide'));
       const loading = section.querySelector('.location-loading');
       let map;
       let mapRequest;
@@ -332,7 +339,7 @@ function ssStart() {
             const popup = el('div', { textContent: place.name });
             const marker = L.marker(place.coordinates, {
               title: place.name,
-              icon: L.divIcon({ className: 'location-pin is-' + place.kind, html: symbol(place.kind, size), iconSize: [size, size] }),
+              icon: L.divIcon({ className: 'location-pin is-' + place.kind, html: symbol(place.src, size), iconSize: [size, size] }),
               zIndexOffset: place.kind === 'project' ? 100 : 0,
             }).bindPopup(popup);
             marker.on('add', () => marker.getElement().setAttribute('aria-label', place.name));
@@ -369,7 +376,7 @@ function ssStart() {
       toggle?.addEventListener('click', () => {
         const expanded = section.classList.toggle('is-open');
         toggle.setAttribute('aria-expanded', String(expanded));
-        toggle.textContent = expanded ? (toggle.dataset.hide || showMap) : showMap;
+        toggle.textContent = expanded ? (hideMap || showMap) : showMap;
         if (expanded) openMap();
       });
     }
@@ -408,7 +415,7 @@ function ssStart() {
           for (const place of [project, beach]) {
             const size = place.kind === 'project' ? 38 : 30;
             L.marker(place.coordinates, {
-              icon: L.divIcon({ className: 'location-pin', iconSize: [size, size], html: symbol(place.kind, size) }),
+              icon: L.divIcon({ className: 'location-pin', iconSize: [size, size], html: symbol(place.src, size) }),
               title: place.name,
             }).addTo(map).bindPopup(el('div', { textContent: place.name }));
           }
@@ -457,8 +464,8 @@ function ssStart() {
       const bold = textOf(intro.querySelector('strong'));
       const projectName = bold && full.startsWith(bold) ? bold : '';
       const words = full.slice(projectName.length).trim().split(/\s+/);
-      const more = intro.dataset.more || 'View More';
-      const less = intro.dataset.less || 'Show less';
+      const more = textOf(document.querySelector('.ss-n-about-more')) || 'View More';
+      const less = textOf(document.querySelector('.ss-n-about-less')) || 'Show less';
       const title = el('strong');
       const copy = el('span');
       const toggle = el('button', { type: 'button', className: 'project-more' });

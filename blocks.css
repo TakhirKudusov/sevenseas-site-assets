@@ -1,7 +1,7 @@
 /* Stylesheet of the Bitrix24 block version (deploy/blocks.mjs). Every section is its own block whose
    root is <div class="ss ss-b-<section>" lang="..">, so rules stay scoped to .ss as in src/style.css.
    It is loaded through the block manifest (assets.css), which the editor honours too, so editors see
-   the real design. Generated rules for amenity icons and map symbols are appended by deploy/assets.mjs. */
+   the real design. Amenity icons and map symbols are images in the cards, so editors can replace them. */
 .ss{--ink:#122f36;--muted:#43585a;--sand:#fff;--paper:#fff;--line:#dedbd2;--accent:#f3b66d;font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:normal;color:var(--ink);background:var(--paper);text-align:left}
 .ss,.ss *,.ss *::before,.ss *::after{box-sizing:border-box}body{margin:0}html{scroll-behavior:smooth}.ss img{display:block;width:100%;object-fit:cover}.ss a{color:inherit}.ss button,.ss input,.ss select{font:inherit}.ss button{cursor:pointer}.ss button:focus-visible,.ss a:focus-visible,.ss input:focus-visible,.ss select:focus-visible{outline:3px solid #ae5b18;outline-offset:3px}.ss .shell{width:min(1240px,calc(100% - 64px));margin-inline:auto}
 .header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px clamp(18px,4vw,55px);background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
@@ -27,8 +27,7 @@
 
 .amenities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 28px;padding:0;list-style:none}
 .amenities li{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 13px;background:var(--paper);border:1px solid var(--line);border-radius:7px;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
-/* The icon is a mask over the accent colour; deploy/assets.mjs appends one --icon per data-amenity value. */
-.amenities .ss-amenity-icon{flex:0 0 24px;width:24px;height:24px;background:#8a451b;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.ss .amenities .ss-amenity-icon{flex:0 0 24px;width:24px;height:24px;object-fit:contain}
 @media(max-width:850px){.amenities{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.amenities{grid-template-columns:1fr}}
 
@@ -96,7 +95,7 @@
 @media(max-width:650px){#apartments,#about>.section{padding-block-end:20px}#about>.section,#developer{padding-block-start:12px}}
 @media (width > 650px){#apartments,#about>.section{padding-block-end:30px}#about>.section,#developer{padding-block-start:18px}}
 
-:lang(ru) .catalog:is([data-type="ph"],[data-type="3br"]) .card-title{flex-wrap:nowrap;white-space:nowrap}
+:lang(ru) .catalog-grid .catalog:nth-child(4) .card-title{flex-wrap:nowrap;white-space:nowrap}
 @media(max-width:650px){
  :lang(ru) .catalog .card-title{flex-wrap:nowrap;white-space:nowrap;gap:4px;padding-inline:6px;font-size:clamp(12px,3.6vw,14px)}
  :lang(ru) .catalog .catalog-action{font-size:clamp(10px,2.8vw,11px)}
@@ -274,7 +273,7 @@
 @media(max-width:650px){.ss-map-section>.shell{padding-block-end:20px}}
 
 /* Unit cards are kept in one flat pool so editors can add, remove and reorder them; on the site the
-   script moves each card into the grid of its project (data-project). */
+   script moves each card into the grid of the project with the same number. */
 .ss-units-pool{display:none}
 
 /* Editor-only parts: data the script reads (layout photos, legal texts) and hints for editors.
@@ -284,8 +283,10 @@
 .landing-edit-mode .ss-editor-hint{display:block;margin:0 0 14px;padding:10px 12px;border:1px dashed #a87543;border-radius:6px;background:#fff8ec;color:#5b3a14;font:500 13px/1.45 Inter,system-ui,sans-serif}
 .landing-edit-mode .ss-units-pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:24px;padding-top:18px;border-top:1px dashed #a87543}
 .landing-edit-mode .ss-units-pool .ss-editor-hint{grid-column:1/-1;margin:0}
-.landing-edit-mode .ss-c-unit,.landing-edit-mode .ss-c-layout{position:relative}
-.landing-edit-mode .ss-c-unit::before,.landing-edit-mode .ss-c-layout::before{content:"Проект " attr(data-project);position:absolute;top:6px;right:6px;z-index:1;padding:2px 6px;border-radius:4px;background:#122f36;color:#fff;font:600 11px/1.3 Inter,system-ui,sans-serif}
+/* A card's own settings (project number, layout code, coordinates): a compact line in the card. */
+.landing-edit-mode .ss-editor-hint.ss-card-fields{margin:0 0 8px;padding:4px 8px;font-size:12px;text-align:left}
+.landing-edit-mode .ss-c-place .ss-card-fields{margin:0 0 6px 42px}
+.ss-layout-code{margin:2px 0 0;font:500 11px/1.3 Inter,system-ui,sans-serif;color:#8a451b;overflow-wrap:anywhere}
 .landing-edit-mode .ss-layouts{padding-block:24px}
 .ss-layouts-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .ss-c-layout{margin:0;min-width:0}
@@ -296,40 +297,3 @@
 .ss-legal{max-width:74ch;margin-bottom:16px;color:#dbe6e5;font-size:13px;line-height:1.55}
 .ss-legal h3{margin:0 0 6px;font-size:14px;color:#fff}
 .ss-legal p{margin:0}
-
-/* Generated by deploy/assets.mjs */
-.ss-c-amenity[data-amenity="lazy-river"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M2%206h14a3%203%200%200%201%200%206H8a3%203%200%200%200%200%206h14m-4-4%204%204-4%204'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="childrens-club"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%2010h8v11H3zm10%203h8v8h-8zM7%203l4%205H3zM17%205v5m-2-3h4'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="security"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203l8%203v5c0%205-4%208-8%2010-4-2-8-5-8-10V6l8-3Zm-4%209%203%203%205-6'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="rooftop-pool"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%207h18M5%204h14M2%2012q2-3%205%200t5%200t5%200t5%200M2%2018q2-3%205%200t5%200t5%200t5%200'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="playground"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4%2020%209%204h5l4%2016M7%2011h9m-6%200v5m4-5v5m-5%200h6'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="lagoon-pools"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%2016q2-2%204%200t4%200t4%200t4%200t4%200M4%2020q2-2%204%200t4%200t4%200t4%200M9%2012V5m0%200-5%203m5-3%205%203m2%204V8'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="wave-pool"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M2%2019h20M2%2015c7%200%206-10%2013-10%204%200%206%203%206%205-2-2-6-2-6%201%200%202%203%204%207%204'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="relaxation"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4%2013h16v4H4zm2%204v4m12-4v4M7%2013V8h10v5M3%2021h18'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="cctv"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%206h14v8H3zm14%202%204-2v8l-4-2M7%2014v4h7m-7%200-3%203'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="parking"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4%204h16v16H4zM10%2017V7h3a3%203%200%200%201%200%206h-3'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="fitness"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%209v6m4-8v10m10-10v10m4-8v6M7%2012h10'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="games-room"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M7%208h10c2%200%203%202%204%205l1%203c0%202-2%203-4%201l-2-2H8l-2%202c-2%202-4%201-4-1l1-3c1-3%202-5%204-5Zm0%202v4m-2-2h4m7%200h.1m3%201h.1'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="restaurant"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M5%203v6a3%203%200%200%200%206%200V3M8%203v18m11-18c-4%203-4%209%200%209h1M20%203v18'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="garden"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%2021V9m0%206C5%2015%204%2011%204%206c5%200%208%203%208%207m0-3c0-4%203-6%208-6%200%205-3%208-8%208M5%2021h14'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="cinema"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%205h18v14H3zM10%209l5%203-5%203z'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="barbecue"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4%2011h16a8%208%200%200%201-16%200Zm5%207-2%204m8-4%202%204M8%207c-2-2%202-3%200-5m4%205c-2-2%202-3%200-5m4%205c-2-2%202-3%200-5'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="coworking"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M5%205h14v10H5zm-3%2013h20l-2%202H4z'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="viewing-deck"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M2%2013s4-6%2010-6%2010%206%2010%206-4%206-10%206-10-6-10-6Z%20M15%2013a3%203%200%201%200-6%200%203%203%200%200%200%206%200Z'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="sauna"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%2017h18v4H3zM6%2013c-3-3%203-4%200-8m6%208c-3-3%203-4%200-8m6%208c-3-3%203-4%200-8'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="jacuzzi"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%2013h18l-2%207H5l-2-7ZM7%209h.1M12%205h.1M17%209h.1'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="yoga"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203a2%202%200%201%200%200%204%202%202%200%200%200%200-4ZM4%2014l5-3h6l5%203m-8-3v5m0%200-6%204h12z'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="sky-bar"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4%204h16l-8%209-8-9Zm8%209v7m-4%200h8M8%208h8'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="karaoke"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M16%204a4%204%200%201%201-4%204%204%204%200%200%201%204-4Zm-3%207-7%208-2-2%207-8'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="ev-charging"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M7%203h8v17H7zM5%2020h12m-8-14h4v4H9zm6%206h2v4a2%202%200%200%200%204%200V8l-2-2'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-amenity[data-amenity="lounge"]{--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.55'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4%204h9l-1%206a3.5%203.5%200%200%201-7%200l-1-6Zm5%209v7m-3%200h6m3-4h6v3h-6zM18%2013c-2-2%202-3%200-5'%2F%3E%3C%2Fsvg%3E")}
-.ss-c-place[data-kind="project"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/82e/82e6476e85d1e61f66c26e858c1a9e1d/project_statue.webp") center/contain no-repeat}
-.ss-c-place[data-kind="beach"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/d10/d10db7c9f4474ff6a170fd647edf3892/beach_statue.webp") center/contain no-repeat}
-.ss-c-place[data-kind="buddha"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/68d/68dfa6762b1704efcdbea2767f1085de/buddha_statue.webp") center/contain no-repeat}
-.ss-c-place[data-kind="pratamnak-hill"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/5b2/5b23af3caa5e924bf154b5797503a609/pratamnak_hill_statue.webp") center/contain no-repeat}
-.ss-c-place[data-kind="viewpoint"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/f67/f67fde9766a77a9d1537538f4d32c08f/viewpoint_statue.webp") center/contain no-repeat}
-.ss-c-place[data-kind="market"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/9a1/9a196c9fdf0f85984dc067a8058281c5/market_statue.webp") center/contain no-repeat}
-.ss-c-place[data-kind="aquarium"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/db9/db9272a3ab72978c97c8813e1b1b9d56/aquarium_statue.webp") center/contain no-repeat}
-.ss-c-place[data-kind="shopping"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/d48/d481f306505013d710766b73488d7305/shopping_statue.webp") center/contain no-repeat}
-.ss-c-place[data-kind="mall"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/64a/64a4d15625986d0110ae4f66872e46b9/mall_statue.webp") center/contain no-repeat}
-.ss-c-place[data-kind="restaurant"] .location-symbol{background:url("https://cdn-ru.bitrix24.ru/b39608512/landing/e2a/e2a15aa5ab059dd989526d210824a407/restaurant_statue.webp") center/contain no-repeat}
