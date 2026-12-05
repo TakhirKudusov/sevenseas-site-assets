@@ -10,6 +10,9 @@ const SS_MEDIA = {"project":"https://cdn-ru.bitrix24.ru/b39608512/landing/82e/82
 function ssStart() {
   // The editor canvas shows blocks as they are; behaviour runs on the site only.
   if (document.querySelector('.landing-edit-mode')) return;
+  // A copy added from the block library carries a hidden sample of every section; drop it before
+  // anything queries the page, or its cards and ids would be picked up twice.
+  for (const sample of document.querySelectorAll('.ss-b-library > [hidden]')) sample.remove();
   const root = document.querySelector('.ss[lang]');
   if (!root) return;
   const russian = root.lang === 'ru';
@@ -265,7 +268,13 @@ function ssStart() {
         element.addEventListener('error', reject);
         document.head.append(element);
       }));
-      return Promise.all(assets).then(() => window.L);
+      return Promise.all(assets).then(() => window.L).catch((error) => {
+        // Forget the failure so the next attempt (scroll, tap) tries the CDN again.
+        stylesheet.remove();
+        script.remove();
+        leafletRequest = undefined;
+        throw error;
+      });
     })();
     return leafletRequest;
   }
@@ -283,7 +292,8 @@ function ssStart() {
     item,
     kind: item.dataset.kind || 'project',
     name: textOf(item.querySelector('.ss-n-place-name')),
-    coordinates: [Number(item.dataset.lat), Number(item.dataset.lng)],
+    // Editors in a Russian locale type a decimal comma.
+    coordinates: [item.dataset.lat, item.dataset.lng].map((value) => Number(String(value ?? '').trim().replace(',', '.'))),
   })).filter((place) => place.coordinates.every(Number.isFinite));
   const project = places.find((place) => place.kind === 'project');
   const beach = places.find((place) => place.kind === 'beach');
@@ -303,6 +313,8 @@ function ssStart() {
         loading.hidden = false;
         section.setAttribute('aria-busy', 'true');
         const canvas = section.querySelector('.location-canvas');
+        canvas.hidden = false;
+        section.querySelector('.location-fallback').hidden = true;
         try {
           const L = await loadLeaflet();
           // On touch screens one finger scrolls the page instead of panning the map; pinch still zooms.
@@ -330,6 +342,7 @@ function ssStart() {
         } catch {
           canvas.hidden = true;
           section.querySelector('.location-fallback').hidden = false;
+          mapRequest = undefined;
         } finally {
           loading.hidden = true;
           section.removeAttribute('aria-busy');
@@ -419,6 +432,7 @@ function ssStart() {
         } catch {
           canvas.hidden = true;
           status.textContent = t.noMap;
+          request = undefined;
         }
       }
       for (const trigger of triggers) {
@@ -438,8 +452,11 @@ function ssStart() {
     if (intro && summary) {
       // On phones the details and the amenities block stay folded under "View more".
       const rest = [document.querySelector('.ss-about-more'), document.querySelector('.ss-amenities-section')].filter(Boolean);
-      const projectName = textOf(intro.querySelector('strong'));
-      const words = intro.textContent.trim().slice(projectName.length).trim().split(/\s+/);
+      // The intro starts with the project name in bold; an editor may drop the bold or bold another word.
+      const full = intro.textContent.trim();
+      const bold = textOf(intro.querySelector('strong'));
+      const projectName = bold && full.startsWith(bold) ? bold : '';
+      const words = full.slice(projectName.length).trim().split(/\s+/);
       const more = intro.dataset.more || 'View More';
       const less = intro.dataset.less || 'Show less';
       const title = el('strong');
